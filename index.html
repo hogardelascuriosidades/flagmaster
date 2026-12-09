@@ -10,7 +10,10 @@
   <meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
   <title>FlagMaster</title>
-  <link rel="stylesheet" href="styles.css?v=0.8">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css?v=1.0">
 </head>
 <body>
 
@@ -19,17 +22,7 @@
 
     <header class="hero">
       <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 64 64" width="64" height="64">
-          <defs>
-            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#5b8cff"/>
-              <stop offset="1" stop-color="#8b5cf6"/>
-            </linearGradient>
-          </defs>
-          <rect width="64" height="64" rx="16" fill="url(#lg)"/>
-          <rect x="18" y="12" width="4" height="42" rx="2" fill="#fff"/>
-          <path d="M22 14 C30 10 36 18 46 14 L46 34 C36 38 30 30 22 34 Z" fill="#ffd166"/>
-        </svg>
+        <img src="icon-192.png" width="72" height="72" alt="" style="display:block;border-radius:18px;box-shadow:0 8px 18px rgba(60,40,160,0.35)">
       </div>
       <h1 class="title">Flag<span>Master</span></h1>
       <p class="subtitle">Aprende las banderas del mundo</p>
@@ -108,7 +101,7 @@
       <span class="chev">›</span>
     </button>
 
-    <p class="footer">FlagMaster · versión 0.8 (Fase 6)</p>
+    <p class="footer">FlagMaster · versión 1.0</p>
   </main>
 
   <!-- ========== PANTALLA DE PARTIDA ========== -->
@@ -232,7 +225,7 @@
     </div>
   </section>
 
-  <script src="countries.js?v=0.8"></script>
-  <script src="app.js?v=0.8"></script>
+  <script src="countries.js?v=1.0"></script>
+  <script src="app.js?v=1.0"></script>
 </body>
 </html>

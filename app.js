@@ -1,9 +1,10 @@
-// ===== FlagMaster · lógica del juego (Fase 6) =====
+// ===== FlagMaster · lógica del juego (versión 1.0) =====
 // Modos: Adivina la bandera, Adivina el país, Contrarreloj, Continentes,
 // Desafío mundial y Aprendizaje.
 // Fase 5: progreso guardado en el iPhone (experiencia, niveles, récords,
 // rachas, aciertos y errores, países conocidos, desbloqueos y copia de seguridad).
 // Fase 6: correcciones y optimizaciones.
+// Fase 7: funciona sin Internet gracias a sw.js.
 
 const STORAGE_KEY = "flagmaster-progress";
 const QUESTIONS_PER_GAME = 10;
@@ -262,6 +263,13 @@ function go(target) {
   if (target === "home") {
     showScreen("screen-home");
     renderHome();
+
+// Activa el funcionamiento sin Internet (Fase 7)
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
   } else if (target === "stats") {
     openStats();
   } else if (target === "continents") {
@@ -844,3 +852,10 @@ $("btn-again").addEventListener("click", function () {
 });
 
 renderHome();
+
+// Activa el funcionamiento sin Internet (Fase 7)
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
