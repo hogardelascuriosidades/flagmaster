@@ -1,7 +1,6 @@
-// ===== FlagMaster · lógica del juego (Fase 4) =====
-// Modos jugables: Adivina la bandera, Adivina el país y Contrarreloj.
-// Modo aprendizaje con los 195 países.
-// Continentes y Desafío mundial se programarán en la siguiente parte.
+// ===== FlagMaster · lógica del juego (Fase 3 completa) =====
+// Modos jugables: Adivina la bandera, Adivina el país, Contrarreloj,
+// Continentes y Desafío mundial. Modo aprendizaje con los 195 países.
 // Los récords y estadísticas se guardarán a partir de la Fase 5.
 
 const STORAGE_KEY = "flagmaster-progress";
@@ -11,12 +10,24 @@ const POINTS_STREAK = 5;        // bonus por acierto a partir de 3 seguidos
 const NEXT_DELAY = 1200;        // espera antes de la siguiente pregunta (milisegundos)
 const TIME_ATTACK_SECONDS = 60; // duración del contrarreloj
 const TIME_ATTACK_DELAY = 600;  // en contrarreloj se pasa de pregunta más rápido
+const WORLD_QUESTIONS = 20;     // preguntas del Desafío mundial
 
 // Nombre de cada modo de juego
 const MODE_NAMES = {
   "guess-flag": "Adivina la bandera",
   "guess-country": "Adivina el país",
-  "time-attack": "Contrarreloj"
+  "time-attack": "Contrarreloj",
+  "continents": "Continentes",
+  "world": "Desafío mundial"
+};
+
+// Aspecto de cada continente en la pantalla de elegir continente
+const CONTINENT_STYLE = {
+  "Europa":  { icon: "🏰", c1: "#5b8cff", c2: "#3b6cf0" },
+  "Asia":    { icon: "🏯", c1: "#ff5d7a", c2: "#e83e5c" },
+  "África":  { icon: "🦁", c1: "#ff8a3d", c2: "#f0661a" },
+  "América": { icon: "🗽", c1: "#22c58b", c2: "#10a874" },
+  "Oceanía": { icon: "🏝️", c1: "#a46bff", c2: "#7c4dff" }
 };
 
 // Progreso inicial de un jugador nuevo
@@ -95,11 +106,8 @@ function renderHome() {
 
 // ---------- Navegación ----------
 
-// Pantallas que todavía no están programadas
-const SOON = {
-  "continents": { icon: "🗺️", title: "Continentes",      phase: "Fase 3" },
-  "world":      { icon: "🏆", title: "Desafío mundial",  phase: "Fase 3" }
-};
+// Pantallas que todavía no están programadas (ahora mismo, ninguna)
+const SOON = {};
 
 function showScreen(id) {
   document.querySelectorAll(".screen").forEach(function (s) {
@@ -115,6 +123,8 @@ function go(target) {
   if (target === "home") {
     showScreen("screen-home");
     renderHome();
+  } else if (target === "continents") {
+    openContinents();
   } else if (target === "learn") {
     openLearn();
   } else if (target === "play") {
@@ -134,17 +144,29 @@ function go(target) {
 
 let game = null;
 let lastMode = "guess-flag";
+let lastContinent = null;
 let nextTimer = null;
 let clockTimer = null;
 
-function startGame(mode) {
+// continent: solo para el modo Continentes (por ejemplo "Europa")
+function startGame(mode, continent) {
   const timed = mode === "time-attack";
   lastMode = mode;
+  lastContinent = continent || null;
+
+  // Países con los que se juega
+  const pool = continent
+    ? COUNTRIES.filter(function (c) { return c.continent === continent; })
+    : COUNTRIES;
+  const howMany = mode === "world" ? WORLD_QUESTIONS : QUESTIONS_PER_GAME;
+
   game = {
     mode: mode,
     timed: timed,
-    // En contrarreloj se usan todos los países; en los demás, 10 preguntas
-    questions: timed ? shuffle(COUNTRIES) : shuffle(COUNTRIES).slice(0, Math.min(QUESTIONS_PER_GAME, COUNTRIES.length)),
+    continent: continent || null,
+    pool: pool,
+    // En contrarreloj se usan todos los países; en los demás, un número fijo de preguntas
+    questions: timed ? shuffle(pool) : shuffle(pool).slice(0, Math.min(howMany, pool.length)),
     index: 0,
     score: 0,
     correct: 0,
@@ -185,7 +207,7 @@ function updateClock() {
 
 // Elige 3 respuestas incorrectas, mejor del mismo continente para que sea más difícil
 function pickWrongAnswers(answer) {
-  const others = shuffle(COUNTRIES.filter(function (c) { return c.code !== answer.code; }));
+  const others = shuffle(game.pool.filter(function (c) { return c.code !== answer.code; }));
   const sameContinent = others.filter(function (c) { return c.continent === answer.continent; });
   const rest = others.filter(function (c) { return c.continent !== answer.continent; });
   return sameContinent.concat(rest).slice(0, 3);
@@ -195,7 +217,7 @@ function showQuestion() {
   // En contrarreloj, cuando se acaban los países se vuelven a barajar
   if (game.timed && game.index >= game.questions.length) {
     const last = game.questions[game.questions.length - 1];
-    let again = shuffle(COUNTRIES);
+    let again = shuffle(game.pool);
     if (again[0].code === last.code) again.push(again.shift());
     game.questions = again;
     game.index = 0;
@@ -203,7 +225,8 @@ function showQuestion() {
 
   const answer = game.questions[game.index];
   const options = shuffle([answer].concat(pickWrongAnswers(answer)));
-  const byFlag = game.mode === "guess-country"; // las respuestas son banderas
+  // ¿Las respuestas son banderas? En el Desafío mundial se mezclan los dos tipos al azar
+  const byFlag = game.mode === "guess-country" || (game.mode === "world" && Math.random() < 0.5);
 
   // Barra y contador (en contrarreloj los controla el reloj)
   if (!game.timed) {
@@ -307,7 +330,8 @@ function showResult() {
   } else {
     const total = game.questions.length;
     const ratio = game.correct / total;
-    sub = MODE_NAMES[game.mode] + " · " + game.correct + " de " + total;
+    sub = MODE_NAMES[game.mode] + (game.continent ? " · " + game.continent : "") +
+          " · " + game.correct + " de " + total;
     if (ratio === 1) { emoji = "🏆"; title = "¡Perfecto!"; }
     else if (ratio >= 0.7) { emoji = "🎉"; title = "¡Muy bien!"; }
     else if (ratio >= 0.4) { emoji = "👍"; title = "¡Buen trabajo!"; }
@@ -322,6 +346,51 @@ function showResult() {
   $("result-streak").textContent = game.bestStreak;
 
   showScreen("screen-result");
+}
+
+// ---------- Elegir continente ----------
+
+let continentsReady = false;
+
+function openContinents() {
+  if (!continentsReady) {
+    const list = $("continent-list");
+    Object.keys(CONTINENT_STYLE).forEach(function (name, i) {
+      const style = CONTINENT_STYLE[name];
+      const count = COUNTRIES.filter(function (c) { return c.continent === name; }).length;
+      const btn = document.createElement("button");
+      btn.className = "continent";
+      btn.style.setProperty("--c1", style.c1);
+      btn.style.setProperty("--c2", style.c2);
+      btn.style.animationDelay = (i * 0.05) + "s";
+
+      const icon = document.createElement("span");
+      icon.className = "continent-icon";
+      icon.textContent = style.icon;
+      const text = document.createElement("span");
+      text.className = "continent-text";
+      const title = document.createElement("strong");
+      title.textContent = name;
+      const small = document.createElement("small");
+      small.textContent = count + " países";
+      text.appendChild(title);
+      text.appendChild(small);
+      const chev = document.createElement("span");
+      chev.className = "chev";
+      chev.style.color = "#fff";
+      chev.textContent = "›";
+
+      btn.appendChild(icon);
+      btn.appendChild(text);
+      btn.appendChild(chev);
+      btn.addEventListener("click", function () {
+        startGame("continents", name);
+      });
+      list.appendChild(btn);
+    });
+    continentsReady = true;
+  }
+  showScreen("screen-continents");
 }
 
 // ---------- Modo aprendizaje ----------
@@ -432,7 +501,7 @@ $("btn-quit").addEventListener("click", function () {
 
 $("btn-again").addEventListener("click", function () {
   stopGame();
-  startGame(lastMode);
+  startGame(lastMode, lastContinent);
 });
 
 renderHome();
