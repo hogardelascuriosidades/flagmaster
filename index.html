@@ -107,8 +107,49 @@
       <span class="chev">›</span>
     </button>
 
-    <p class="footer">FlagMaster · versión 0.2 (Fase 2)</p>
+    <p class="footer">FlagMaster · versión 0.3 (Fase 3)</p>
   </main>
+
+  <!-- ========== PANTALLA DE PARTIDA ========== -->
+  <section id="screen-game" class="screen">
+    <div class="game-top">
+      <button class="icon-btn" id="btn-quit" aria-label="Salir">✕</button>
+      <div class="game-progress">
+        <div class="bar"><div class="bar-fill" id="game-bar"></div></div>
+      </div>
+      <span class="game-count" id="game-count">1/10</span>
+    </div>
+
+    <div class="game-info">
+      <span class="pill">⭐ <strong id="game-score">0</strong> puntos</span>
+      <span class="pill streak" id="game-streak">🔥 0</span>
+    </div>
+
+    <p class="question" id="game-question">¿De qué país es esta bandera?</p>
+    <div class="flag-box" id="game-flag"></div>
+    <div class="options" id="game-options"></div>
+  </section>
+
+  <!-- ========== PANTALLA DE RESULTADOS ========== -->
+  <section id="screen-result" class="screen">
+    <div class="result">
+      <div class="result-emoji" id="result-emoji">🏆</div>
+      <h2 id="result-title">¡Partida terminada!</h2>
+      <p class="result-sub" id="result-sub">Adivina la bandera</p>
+      <div class="result-score"><span id="result-score">0</span><small>puntos</small></div>
+      <section class="stats result-stats">
+        <div class="stat"><span class="stat-num" id="result-correct">0</span><span class="stat-label">Aciertos</span></div>
+        <div class="stat"><span class="stat-num" id="result-wrong">0</span><span class="stat-label">Errores</span></div>
+        <div class="stat"><span class="stat-num" id="result-streak">0</span><span class="stat-label">Mejor racha</span></div>
+      </section>
+      <button class="btn-play" id="btn-again">
+        <span class="btn-play-icon">↻</span>
+        <span>Jugar otra vez</span>
+      </button>
+      <button class="btn-secondary full" data-go="home">Volver al inicio</button>
+      <p class="note">Tus récords y estadísticas empezarán a guardarse en la Fase 5.</p>
+    </div>
+  </section>
 
   <!-- ========== PANTALLA PROVISIONAL ========== -->
   <section id="screen-soon" class="screen">
@@ -123,6 +164,7 @@
     </div>
   </section>
 
+  <script src="countries.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
