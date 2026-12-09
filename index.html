@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FlagMaster">
+  <meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <title>FlagMaster</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ========== PANTALLA PRINCIPAL ========== -->
+  <main id="screen-home" class="screen active">
+
+    <header class="hero">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="64" height="64">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#5b8cff"/>
+              <stop offset="1" stop-color="#8b5cf6"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="16" fill="url(#lg)"/>
+          <rect x="18" y="12" width="4" height="42" rx="2" fill="#fff"/>
+          <path d="M22 14 C30 10 36 18 46 14 L46 34 C36 38 30 30 22 34 Z" fill="#ffd166"/>
+        </svg>
+      </div>
+      <h1 class="title">Flag<span>Master</span></h1>
+      <p class="subtitle">Aprende las banderas del mundo</p>
+    </header>
+
+    <button class="btn-play" data-go="play">
+      <span class="btn-play-icon">▶</span>
+      <span>Jugar</span>
+    </button>
+
+    <!-- Progreso -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Tu progreso</h2>
+        <span class="badge" id="level-badge">Nivel 1</span>
+      </div>
+      <div class="xp-row">
+        <span>Experiencia</span>
+        <span id="xp-text">0 / 100 XP</span>
+      </div>
+      <div class="bar"><div class="bar-fill" id="xp-bar"></div></div>
+      <div class="xp-row">
+        <span>Países que conoces</span>
+        <span id="known-text">0 %</span>
+      </div>
+      <div class="bar"><div class="bar-fill alt" id="known-bar"></div></div>
+    </section>
+
+    <!-- Modos de juego -->
+    <h2 class="section-title">Modos de juego</h2>
+    <section class="modes">
+      <button class="mode" data-go="guess-flag" style="--c1:#5b8cff;--c2:#3b6cf0">
+        <span class="mode-icon">🏳️</span>
+        <span class="mode-name">Adivina la bandera</span>
+        <span class="mode-desc">Mira la bandera y elige el país</span>
+      </button>
+      <button class="mode" data-go="guess-country" style="--c1:#22c58b;--c2:#10a874">
+        <span class="mode-icon">🌍</span>
+        <span class="mode-name">Adivina el país</span>
+        <span class="mode-desc">Lee el país y elige su bandera</span>
+      </button>
+      <button class="mode" data-go="time-attack" style="--c1:#ff8a3d;--c2:#f0661a">
+        <span class="mode-icon">⏱️</span>
+        <span class="mode-name">Contrarreloj</span>
+        <span class="mode-desc">Acierta todo lo que puedas</span>
+      </button>
+      <button class="mode" data-go="continents" style="--c1:#a46bff;--c2:#7c4dff">
+        <span class="mode-icon">🗺️</span>
+        <span class="mode-name">Continentes</span>
+        <span class="mode-desc">Juega por regiones</span>
+      </button>
+      <button class="mode wide" data-go="world" style="--c1:#ff5d7a;--c2:#e83e5c">
+        <span class="mode-icon">🏆</span>
+        <span class="mode-name">Desafío mundial</span>
+        <span class="mode-desc">Países de todo el mundo al azar</span>
+      </button>
+    </section>
+
+    <!-- Estadísticas -->
+    <h2 class="section-title">Estadísticas</h2>
+    <section class="stats">
+      <div class="stat"><span class="stat-num" id="stat-correct">0</span><span class="stat-label">Aciertos</span></div>
+      <div class="stat"><span class="stat-num" id="stat-wrong">0</span><span class="stat-label">Errores</span></div>
+      <div class="stat"><span class="stat-num" id="stat-streak">0</span><span class="stat-label">Mejor racha</span></div>
+      <div class="stat"><span class="stat-num" id="stat-best">0</span><span class="stat-label">Récord</span></div>
+    </section>
+
+    <!-- Aprendizaje -->
+    <button class="learn" data-go="learn">
+      <span class="learn-icon">📚</span>
+      <span class="learn-text">
+        <strong>Modo aprendizaje</strong>
+        <small>Consulta todas las banderas sin presión</small>
+      </span>
+      <span class="chev">›</span>
+    </button>
+
+    <p class="footer">FlagMaster · versión 0.2 (Fase 2)</p>
+  </main>
+
+  <!-- ========== PANTALLA PROVISIONAL ========== -->
+  <section id="screen-soon" class="screen">
+    <div class="topbar">
+      <button class="back" data-go="home">‹ Inicio</button>
+    </div>
+    <div class="soon">
+      <div class="soon-icon" id="soon-icon">🏳️</div>
+      <h2 id="soon-title">Modo</h2>
+      <p>Esta pantalla se programará en la <strong id="soon-phase">Fase 3</strong>.</p>
+      <button class="btn-secondary" data-go="home">Volver al inicio</button>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

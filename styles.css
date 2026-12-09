@@ -1,0 +1,230 @@
+/* ===== FlagMaster · estilos (Fase 2) ===== */
+
+:root {
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --text: #141a2b;
+  --muted: #6b7489;
+  --line: #e4e8f1;
+  --accent: #5b8cff;
+  --accent2: #8b5cf6;
+  --shadow: 0 6px 20px rgba(20, 30, 60, 0.08);
+  --radius: 22px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --card: #171c26;
+    --text: #f1f4fa;
+    --muted: #8d96aa;
+    --line: #262d3b;
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+/* ----- Pantallas ----- */
+.screen {
+  display: none;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 28px);
+}
+.screen.active {
+  display: block;
+  animation: enter 0.35s ease both;
+}
+@keyframes enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ----- Cabecera ----- */
+.hero { text-align: center; margin: 8px 0 22px; }
+.logo { display: inline-block; animation: float 4s ease-in-out infinite; }
+.logo svg { filter: drop-shadow(0 8px 16px rgba(91, 140, 255, 0.35)); }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.title { font-size: 36px; font-weight: 800; letter-spacing: -0.5px; margin-top: 10px; }
+.title span {
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.subtitle { color: var(--muted); font-size: 16px; margin-top: 4px; }
+
+/* ----- Botón Jugar ----- */
+.btn-play {
+  width: 100%;
+  min-height: 64px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-shadow: 0 10px 24px rgba(91, 140, 255, 0.4);
+  transition: transform 0.15s ease;
+  margin-bottom: 20px;
+}
+.btn-play-icon {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  display: grid; place-items: center;
+  font-size: 14px;
+}
+
+/* Efecto al pulsar */
+.btn-play:active, .mode:active, .learn:active, .btn-secondary:active, .back:active {
+  transform: scale(0.96);
+}
+
+/* ----- Tarjeta de progreso ----- */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow);
+  margin-bottom: 24px;
+}
+.card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.card-head h2 { font-size: 18px; }
+.badge {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 99px;
+}
+.xp-row { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin: 10px 0 6px; }
+.bar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bar-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transition: width 0.8s ease;
+}
+.bar-fill.alt { background: linear-gradient(90deg, #22c58b, #10a874); }
+
+/* ----- Modos ----- */
+.section-title { font-size: 20px; margin: 0 4px 12px; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+.mode {
+  text-align: left;
+  min-height: 132px;
+  border-radius: var(--radius);
+  padding: 16px;
+  color: #fff;
+  background: linear-gradient(145deg, var(--c1), var(--c2));
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: transform 0.15s ease;
+}
+.mode.wide { grid-column: span 2; min-height: 100px; }
+.mode-icon { font-size: 30px; margin-bottom: auto; }
+.mode-name { font-size: 17px; font-weight: 700; line-height: 1.2; }
+.mode-desc { font-size: 13px; opacity: 0.9; line-height: 1.3; }
+
+/* ----- Estadísticas ----- */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 24px; }
+.stat {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 14px 6px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.stat-num { display: block; font-size: 22px; font-weight: 800; }
+.stat-label { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* ----- Aprendizaje ----- */
+.learn {
+  width: 100%;
+  min-height: 76px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  transition: transform 0.15s ease;
+}
+.learn-icon { font-size: 30px; }
+.learn-text { flex: 1; display: flex; flex-direction: column; }
+.learn-text strong { font-size: 17px; }
+.learn-text small { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.chev { font-size: 30px; color: var(--muted); }
+
+.footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 26px; }
+
+/* ----- Pantalla provisional ----- */
+.topbar { margin-bottom: 20px; }
+.back {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 10px 4px;
+  min-height: 44px;
+}
+.soon { text-align: center; padding-top: 12vh; }
+.soon-icon { font-size: 72px; margin-bottom: 14px; }
+.soon h2 { font-size: 26px; margin-bottom: 8px; }
+.soon p { color: var(--muted); font-size: 16px; margin-bottom: 26px; }
+.btn-secondary {
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  font-weight: 700;
+  font-size: 17px;
+  transition: transform 0.15s ease;
+}
+
+/* Pantallas muy estrechas (iPhone SE / mini) */
+@media (max-width: 360px) {
+  .stats { grid-template-columns: 1fr 1fr; }
+  .title { font-size: 32px; }
+}
+
+/* Respeta la opción "Reducir movimiento" del iPhone */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
