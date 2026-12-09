@@ -1,8 +1,9 @@
-// ===== FlagMaster · lógica del juego (Fase 5) =====
+// ===== FlagMaster · lógica del juego (Fase 6) =====
 // Modos: Adivina la bandera, Adivina el país, Contrarreloj, Continentes,
 // Desafío mundial y Aprendizaje.
 // Fase 5: progreso guardado en el iPhone (experiencia, niveles, récords,
 // rachas, aciertos y errores, países conocidos, desbloqueos y copia de seguridad).
+// Fase 6: correcciones y optimizaciones.
 
 const STORAGE_KEY = "flagmaster-progress";
 const QUESTIONS_PER_GAME = 10;
@@ -41,6 +42,12 @@ const CONTINENT_STYLE = {
 
 const TOTAL_COUNTRIES = COUNTRIES.length; // 195 países
 
+// Banderas prácticamente idénticas: nunca aparecen juntas como opciones
+const LOOKALIKES = {
+  "td": ["ro"], "ro": ["td"],   // Chad y Rumanía
+  "id": ["mc"], "mc": ["id"]    // Indonesia y Mónaco
+};
+
 // ---------- Utilidades ----------
 
 // Devuelve una copia de la lista desordenada al azar
@@ -55,10 +62,19 @@ function shuffle(list) {
   return copy;
 }
 
+// Convierte cada bandera en imagen una sola vez y la reutiliza (más rápido)
+const flagCache = {};
+function flagUrl(country) {
+  if (!flagCache[country.code]) {
+    flagCache[country.code] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(country.flag);
+  }
+  return flagCache[country.code];
+}
+
 // Crea una imagen a partir del dibujo SVG de una bandera
 function flagImage(country) {
   const img = document.createElement("img");
-  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(country.flag);
+  img.src = flagUrl(country);
   img.alt = "Bandera";
   img.draggable = false;
   return img;
@@ -327,7 +343,10 @@ function updateClock() {
 
 // Elige 3 respuestas incorrectas, mejor del mismo continente para que sea más difícil
 function pickWrongAnswers(answer) {
-  const others = shuffle(game.pool.filter(function (c) { return c.code !== answer.code; }));
+  const avoid = LOOKALIKES[answer.code] || [];
+  const others = shuffle(game.pool.filter(function (c) {
+    return c.code !== answer.code && avoid.indexOf(c.code) === -1;
+  }));
   const sameContinent = others.filter(function (c) { return c.continent === answer.continent; });
   const rest = others.filter(function (c) { return c.continent !== answer.continent; });
   return sameContinent.concat(rest).slice(0, 3);
@@ -742,8 +761,7 @@ function buildLearn() {
     card.appendChild(img);
     card.appendChild(el("strong", "", country.name));
     card.appendChild(el("small", "", country.continent));
-    const s = progress.countries[country.code];
-    if (s && s.k) card.appendChild(el("span", "known-mark", "✓"));
+    card.dataset.code = country.code;
     card.addEventListener("click", function () {
       openSheet(country);
     });
@@ -767,11 +785,20 @@ function filterLearn() {
   $("learn-empty").hidden = visible > 0;
 }
 
+// Pone o quita la marca ✓ de los países que conoces
+function refreshKnownMarks() {
+  $("learn-grid").querySelectorAll(".country-card").forEach(function (card) {
+    const s = progress.countries[card.dataset.code];
+    const mark = card.querySelector(".known-mark");
+    if (s && s.k && !mark) card.appendChild(el("span", "known-mark", "✓"));
+    else if (!(s && s.k) && mark) mark.remove();
+  });
+}
+
 function openLearn() {
-  // Se vuelve a crear para que las marcas ✓ estén al día
-  $("learn-grid").innerHTML = "";
-  $("learn-chips").innerHTML = "";
-  buildLearn();
+  // Las tarjetas se crean solo la primera vez; después solo se actualizan las marcas
+  if (!learnReady) buildLearn();
+  refreshKnownMarks();
   showScreen("screen-learn");
   filterLearn();
 }
