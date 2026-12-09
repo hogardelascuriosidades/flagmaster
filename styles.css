@@ -1,4 +1,4 @@
-/* ===== FlagMaster · estilos (Fase 3 completa) ===== */
+/* ===== FlagMaster · estilos (Fase 5) ===== */
 
 :root {
   --bg: #f4f6fb;
@@ -316,6 +316,121 @@ button {
 }
 
 
+
+
+/* ----- Modos bloqueados ----- */
+.mode { position: relative; }
+.mode.locked { filter: grayscale(0.85); opacity: 0.6; }
+.lock-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 4px 9px;
+  border-radius: 99px;
+}
+
+.link-btn {
+  display: block;
+  margin: -12px auto 24px;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+/* ----- Aviso breve ----- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 24px);
+  transform: translateX(-50%);
+  background: rgba(20, 26, 43, 0.92);
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  z-index: 20;
+  max-width: 90%;
+  text-align: center;
+  animation: enter 0.25s ease both;
+}
+.toast[hidden] { display: none; }
+
+/* ----- Extras de la pantalla de resultados ----- */
+.result-extra { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 20px; }
+.result-extra .pill { font-weight: 700; animation: pop 0.4s ease both; }
+.result-extra .pill.gold { background: linear-gradient(135deg, #ffd166, #ff9f1c); color: #4a2a00; }
+.result-extra .pill.blue { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+.result-extra .pill.green { background: linear-gradient(135deg, #22c58b, #10a874); color: #fff; }
+
+/* ----- Estadísticas ----- */
+.stats-6 { grid-template-columns: repeat(3, 1fr); }
+.block-title { font-size: 18px; margin: 4px 4px 10px; }
+.known-row { margin-bottom: 12px; }
+.known-row:last-child { margin-bottom: 0; }
+.known-row .xp-row { margin-top: 0; }
+.list .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.list .row:last-child { border-bottom: none; }
+.list .row span:first-of-type { flex: 1; }
+.list .row strong { font-size: 16px; }
+.list .row img { width: 44px; height: 33px; border-radius: 6px; object-fit: cover; border: 1px solid var(--line); }
+.list .muted { color: var(--muted); }
+.help { color: var(--muted); font-size: 14px; line-height: 1.4; margin-bottom: 12px; }
+#backup-msg { margin: 10px 0 0; font-weight: 600; }
+#backup-msg:empty { display: none; }
+.backup {
+  width: 100%;
+  margin: 12px 0;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 16px;
+  padding: 10px 12px;
+  resize: vertical;
+  outline: none;
+}
+.btn-danger {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  border-radius: 16px;
+  color: var(--bad);
+  font-weight: 700;
+  font-size: 16px;
+  margin-top: 4px;
+}
+.btn-danger.confirm { background: var(--bad); color: #fff; }
+
+/* Marca de "la conoces" en el modo aprendizaje */
+.country-card { position: relative; }
+.country-card .known-mark {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
 
 /* ----- Elegir continente ----- */
 .continent-list { display: grid; gap: 12px; }

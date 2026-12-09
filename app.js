@@ -1,7 +1,8 @@
-// ===== FlagMaster · lógica del juego (Fase 3 completa) =====
-// Modos jugables: Adivina la bandera, Adivina el país, Contrarreloj,
-// Continentes y Desafío mundial. Modo aprendizaje con los 195 países.
-// Los récords y estadísticas se guardarán a partir de la Fase 5.
+// ===== FlagMaster · lógica del juego (Fase 5) =====
+// Modos: Adivina la bandera, Adivina el país, Contrarreloj, Continentes,
+// Desafío mundial y Aprendizaje.
+// Fase 5: progreso guardado en el iPhone (experiencia, niveles, récords,
+// rachas, aciertos y errores, países conocidos, desbloqueos y copia de seguridad).
 
 const STORAGE_KEY = "flagmaster-progress";
 const QUESTIONS_PER_GAME = 10;
@@ -11,6 +12,7 @@ const NEXT_DELAY = 1200;        // espera antes de la siguiente pregunta (milise
 const TIME_ATTACK_SECONDS = 60; // duración del contrarreloj
 const TIME_ATTACK_DELAY = 600;  // en contrarreloj se pasa de pregunta más rápido
 const WORLD_QUESTIONS = 20;     // preguntas del Desafío mundial
+const XP_FINISH_BONUS = 20;     // experiencia extra por terminar una partida
 
 // Nombre de cada modo de juego
 const MODE_NAMES = {
@@ -21,6 +23,13 @@ const MODE_NAMES = {
   "world": "Desafío mundial"
 };
 
+// Nivel necesario para desbloquear cada modo (los demás están abiertos desde el principio)
+const UNLOCK_LEVEL = {
+  "time-attack": 2,
+  "continents": 3,
+  "world": 4
+};
+
 // Aspecto de cada continente en la pantalla de elegir continente
 const CONTINENT_STYLE = {
   "Europa":  { icon: "🏰", c1: "#5b8cff", c2: "#3b6cf0" },
@@ -28,17 +37,6 @@ const CONTINENT_STYLE = {
   "África":  { icon: "🦁", c1: "#ff8a3d", c2: "#f0661a" },
   "América": { icon: "🗽", c1: "#22c58b", c2: "#10a874" },
   "Oceanía": { icon: "🏝️", c1: "#a46bff", c2: "#7c4dff" }
-};
-
-// Progreso inicial de un jugador nuevo
-const DEFAULT_PROGRESS = {
-  level: 1,
-  xp: 0,
-  correct: 0,
-  wrong: 0,
-  bestStreak: 0,
-  bestScore: 0,
-  knownCountries: []
 };
 
 const TOTAL_COUNTRIES = COUNTRIES.length; // 195 países
@@ -70,44 +68,164 @@ function $(id) {
   return document.getElementById(id);
 }
 
+// Crea un elemento con una clase y un texto
+function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+// Aviso breve en la parte de abajo de la pantalla
+let toastTimer = null;
+function toast(message) {
+  const t = $("toast");
+  t.textContent = message;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.hidden = true; }, 2500);
+}
+
 // ---------- Progreso guardado ----------
+
+function defaultProgress() {
+  return {
+    version: 1,
+    totalXp: 0,       // experiencia acumulada desde el principio
+    games: 0,         // partidas terminadas
+    correct: 0,       // aciertos totales
+    wrong: 0,         // errores totales
+    bestStreak: 0,    // mejor racha de aciertos seguidos
+    records: {},      // mejor puntuación de cada modo
+    countries: {}     // por país: { c: aciertos, w: errores, k: true si lo conoces }
+  };
+}
+
+let progress = loadProgress();
 
 function loadProgress() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return Object.assign({}, DEFAULT_PROGRESS, saved || {});
+    return cleanProgress(saved);
   } catch (e) {
-    return Object.assign({}, DEFAULT_PROGRESS);
+    return defaultProgress();
   }
 }
 
-function xpForNextLevel(level) {
-  return 100 * level;
+// Asegura que los datos tienen el formato correcto
+function cleanProgress(data) {
+  const p = defaultProgress();
+  if (!data || typeof data !== "object") return p;
+  ["totalXp", "games", "correct", "wrong", "bestStreak"].forEach(function (key) {
+    if (typeof data[key] === "number" && data[key] >= 0) p[key] = Math.floor(data[key]);
+  });
+  if (data.records && typeof data.records === "object") p.records = data.records;
+  if (data.countries && typeof data.countries === "object") p.countries = data.countries;
+  return p;
 }
 
+function saveProgress() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  } catch (e) {
+    toast("No se ha podido guardar el progreso");
+  }
+}
+
+// Pide a Safari que no borre los datos del juego (si lo permite)
+if (navigator.storage && navigator.storage.persist) {
+  navigator.storage.persist().catch(function () {});
+}
+
+// Calcula el nivel a partir de la experiencia total.
+// Para pasar del nivel N al siguiente hacen falta 100 × N puntos de experiencia.
+function levelInfo(totalXp) {
+  let level = 1;
+  let rest = totalXp;
+  while (rest >= 100 * level) {
+    rest -= 100 * level;
+    level++;
+  }
+  return { level: level, xp: rest, needed: 100 * level };
+}
+
+function currentLevel() {
+  return levelInfo(progress.totalXp).level;
+}
+
+function isUnlocked(mode) {
+  return currentLevel() >= (UNLOCK_LEVEL[mode] || 1);
+}
+
+function knownCount(continent) {
+  return COUNTRIES.filter(function (c) {
+    const s = progress.countries[c.code];
+    return s && s.k && (!continent || c.continent === continent);
+  }).length;
+}
+
+function bestRecord() {
+  let best = 0;
+  Object.keys(progress.records).forEach(function (k) {
+    best = Math.max(best, progress.records[k]);
+  });
+  return best;
+}
+
+// Guarda el resultado de cada respuesta
+function recordAnswer(country, isCorrect) {
+  const s = progress.countries[country.code] || { c: 0, w: 0, k: false };
+  if (isCorrect) {
+    s.c++;
+    s.k = true;       // aciertas: lo conoces
+    progress.correct++;
+  } else {
+    s.w++;
+    s.k = false;      // fallas: hay que volver a acertarlo
+    progress.wrong++;
+  }
+  progress.countries[country.code] = s;
+  progress.bestStreak = Math.max(progress.bestStreak, game.streak);
+  saveProgress();
+}
+
+// ---------- Pantalla principal ----------
+
 function renderHome() {
-  const p = loadProgress();
-  const needed = xpForNextLevel(p.level);
-  const known = Math.round((p.knownCountries.length / TOTAL_COUNTRIES) * 100);
+  const info = levelInfo(progress.totalXp);
+  const known = Math.round((knownCount() / TOTAL_COUNTRIES) * 100);
 
-  $("level-badge").textContent = "Nivel " + p.level;
-  $("xp-text").textContent = p.xp + " / " + needed + " XP";
-  $("known-text").textContent = known + " %";
-  $("stat-correct").textContent = p.correct;
-  $("stat-wrong").textContent = p.wrong;
-  $("stat-streak").textContent = p.bestStreak;
-  $("stat-best").textContent = p.bestScore;
+  $("level-badge").textContent = "Nivel " + info.level;
+  $("xp-text").textContent = info.xp + " / " + info.needed + " XP";
+  $("known-text").textContent = knownCount() + " de " + TOTAL_COUNTRIES + " · " + known + " %";
+  $("stat-correct").textContent = progress.correct;
+  $("stat-wrong").textContent = progress.wrong;
+  $("stat-streak").textContent = progress.bestStreak;
+  $("stat-best").textContent = bestRecord();
 
+  // Modos bloqueados
+  document.querySelectorAll(".mode[data-mode]").forEach(function (card) {
+    const mode = card.dataset.mode;
+    const locked = !isUnlocked(mode);
+    card.classList.toggle("locked", locked);
+    let tag = card.querySelector(".lock-tag");
+    if (locked && !tag) {
+      tag = el("span", "lock-tag", "🔒 Nivel " + UNLOCK_LEVEL[mode]);
+      card.appendChild(tag);
+    } else if (!locked && tag) {
+      tag.remove();
+    }
+  });
+
+  $("xp-bar").style.width = "0%";
+  $("known-bar").style.width = "0%";
   setTimeout(function () {
-    $("xp-bar").style.width = Math.min(100, (p.xp / needed) * 100) + "%";
+    $("xp-bar").style.width = (info.xp / info.needed) * 100 + "%";
     $("known-bar").style.width = known + "%";
   }, 150);
 }
 
 // ---------- Navegación ----------
-
-// Pantallas que todavía no están programadas (ahora mismo, ninguna)
-const SOON = {};
 
 function showScreen(id) {
   document.querySelectorAll(".screen").forEach(function (s) {
@@ -120,9 +238,16 @@ function showScreen(id) {
 function go(target) {
   stopGame();
 
+  if (UNLOCK_LEVEL[target] && !isUnlocked(target)) {
+    toast("🔒 " + MODE_NAMES[target] + " se desbloquea en el nivel " + UNLOCK_LEVEL[target]);
+    return;
+  }
+
   if (target === "home") {
     showScreen("screen-home");
     renderHome();
+  } else if (target === "stats") {
+    openStats();
   } else if (target === "continents") {
     openContinents();
   } else if (target === "learn") {
@@ -131,12 +256,6 @@ function go(target) {
     startGame("guess-flag");
   } else if (MODE_NAMES[target]) {
     startGame(target);
-  } else {
-    const info = SOON[target];
-    $("soon-icon").textContent = info.icon;
-    $("soon-title").textContent = info.title;
-    $("soon-phase").textContent = info.phase;
-    showScreen("screen-soon");
   }
 }
 
@@ -173,6 +292,7 @@ function startGame(mode, continent) {
     wrong: 0,
     streak: 0,
     bestStreak: 0,
+    finished: false,
     endTime: timed ? Date.now() + TIME_ATTACK_SECONDS * 1000 : 0
   };
   $("game-count").classList.remove("danger");
@@ -192,7 +312,7 @@ function stopGame() {
 
 // Reloj del contrarreloj
 function updateClock() {
-  if (!game) return;
+  if (!game || game.finished) return;
   const left = Math.max(0, game.endTime - Date.now());
   const seconds = Math.ceil(left / 1000);
   $("game-count").textContent = "⏱ " + seconds + " s";
@@ -201,7 +321,7 @@ function updateClock() {
   if (left <= 0) {
     clearTimeout(nextTimer);
     clearInterval(clockTimer);
-    showResult();
+    finishGame();
   }
 }
 
@@ -217,7 +337,7 @@ function showQuestion() {
   // En contrarreloj, cuando se acaban los países se vuelven a barajar
   if (game.timed && game.index >= game.questions.length) {
     const last = game.questions[game.questions.length - 1];
-    let again = shuffle(game.pool);
+    const again = shuffle(game.pool);
     if (again[0].code === last.code) again.push(again.shift());
     game.questions = again;
     game.index = 0;
@@ -241,9 +361,7 @@ function showQuestion() {
   const question = $("game-question");
   if (byFlag) {
     question.textContent = "¿Cuál es la bandera de…";
-    const name = document.createElement("strong");
-    name.textContent = answer.name + "?";
-    question.appendChild(name);
+    question.appendChild(el("strong", "", answer.name + "?"));
   } else {
     question.textContent = "¿De qué país es esta bandera?";
   }
@@ -272,15 +390,15 @@ function showQuestion() {
       btn.textContent = country.name;
     }
     btn.addEventListener("click", function () {
-      answerQuestion(btn, country.code === answer.code, answer.code);
+      answerQuestion(btn, country.code === answer.code, answer);
     });
     list.appendChild(btn);
   });
 }
 
-function answerQuestion(button, isCorrect, correctCode) {
+function answerQuestion(button, isCorrect, answer) {
   const list = $("game-options");
-  if (!game || list.classList.contains("locked")) return;
+  if (!game || game.finished || list.classList.contains("locked")) return;
   list.classList.add("locked");
 
   if (isCorrect) {
@@ -294,10 +412,11 @@ function answerQuestion(button, isCorrect, correctCode) {
     game.streak = 0;
     button.classList.add("wrong");
   }
+  recordAnswer(answer, isCorrect);
 
   // Marca la respuesta correcta y atenúa el resto
   list.querySelectorAll(".option").forEach(function (b) {
-    if (b.dataset.code === correctCode) b.classList.add("correct");
+    if (b.dataset.code === answer.code) b.classList.add("correct");
     else if (b !== button) b.classList.add("dim");
   });
 
@@ -308,17 +427,47 @@ function answerQuestion(button, isCorrect, correctCode) {
     if (!game) return;
     game.index++;
     if (game.timed || game.index < game.questions.length) showQuestion();
-    else showResult();
+    else finishGame();
   }, game.timed ? TIME_ATTACK_DELAY : NEXT_DELAY);
 }
 
 function updateStreak() {
-  const el = $("game-streak");
-  el.textContent = "🔥 " + game.streak;
-  el.classList.toggle("hot", game.streak >= 3);
+  const e = $("game-streak");
+  e.textContent = "🔥 " + game.streak;
+  e.classList.toggle("hot", game.streak >= 3);
 }
 
-function showResult() {
+// Al terminar: suma experiencia, guarda el récord y muestra los resultados
+function finishGame() {
+  if (!game || game.finished) return;
+  game.finished = true;
+
+  const levelBefore = currentLevel();
+  const xpGained = game.score + XP_FINISH_BONUS;
+  const recordKey = game.mode + (game.continent ? ":" + game.continent : "");
+  const oldRecord = progress.records[recordKey] || 0;
+  const newRecord = game.score > oldRecord;
+
+  progress.totalXp += xpGained;
+  progress.games++;
+  if (newRecord) progress.records[recordKey] = game.score;
+  saveProgress();
+
+  const levelAfter = currentLevel();
+  const unlocked = Object.keys(UNLOCK_LEVEL).filter(function (mode) {
+    return UNLOCK_LEVEL[mode] > levelBefore && UNLOCK_LEVEL[mode] <= levelAfter;
+  });
+
+  showResult({
+    xpGained: xpGained,
+    newRecord: newRecord,
+    record: Math.max(oldRecord, game.score),
+    levelUp: levelAfter > levelBefore ? levelAfter : 0,
+    unlocked: unlocked
+  });
+}
+
+function showResult(extra) {
   let emoji = "💪", title = "¡Sigue practicando!", sub;
 
   if (game.timed) {
@@ -345,8 +494,180 @@ function showResult() {
   $("result-wrong").textContent = game.wrong;
   $("result-streak").textContent = game.bestStreak;
 
+  // Experiencia, récord, subida de nivel y desbloqueos
+  const box = $("result-extra");
+  box.innerHTML = "";
+  box.appendChild(el("span", "pill blue", "+" + extra.xpGained + " XP"));
+  if (extra.newRecord) box.appendChild(el("span", "pill gold", "🏅 ¡Nuevo récord!"));
+  else box.appendChild(el("span", "pill", "Récord: " + extra.record));
+  if (extra.levelUp) box.appendChild(el("span", "pill gold", "⬆️ ¡Nivel " + extra.levelUp + "!"));
+  extra.unlocked.forEach(function (mode) {
+    box.appendChild(el("span", "pill green", "🔓 " + MODE_NAMES[mode] + " desbloqueado"));
+  });
+
   showScreen("screen-result");
 }
+
+// ---------- Estadísticas ----------
+
+function openStats() {
+  const info = levelInfo(progress.totalXp);
+  const answered = progress.correct + progress.wrong;
+  const percent = answered ? Math.round((progress.correct / answered) * 100) : 0;
+
+  // Resumen
+  const summary = $("st-summary");
+  summary.innerHTML = "";
+  [
+    [info.level, "Nivel"],
+    [progress.games, "Partidas"],
+    [percent + " %", "Acierto"],
+    [progress.correct, "Aciertos"],
+    [progress.wrong, "Errores"],
+    [progress.bestStreak, "Mejor racha"]
+  ].forEach(function (item) {
+    const box = el("div", "stat");
+    box.appendChild(el("span", "stat-num", String(item[0])));
+    box.appendChild(el("span", "stat-label", item[1]));
+    summary.appendChild(box);
+  });
+
+  // Países conocidos, en total y por continente
+  const known = $("st-known");
+  known.innerHTML = "";
+  [null].concat(Object.keys(CONTINENT_STYLE)).forEach(function (continent) {
+    const total = continent
+      ? COUNTRIES.filter(function (c) { return c.continent === continent; }).length
+      : TOTAL_COUNTRIES;
+    const count = knownCount(continent);
+    const row = el("div", "known-row");
+    const head = el("div", "xp-row");
+    head.appendChild(el("span", "", continent ? CONTINENT_STYLE[continent].icon + " " + continent : "🌍 Todo el mundo"));
+    head.appendChild(el("span", "", count + " / " + total));
+    const bar = el("div", "bar");
+    const fill = el("div", "bar-fill" + (continent ? " alt" : ""));
+    fill.style.width = (count / total) * 100 + "%";
+    bar.appendChild(fill);
+    row.appendChild(head);
+    row.appendChild(bar);
+    known.appendChild(row);
+  });
+
+  // Récords por modo
+  const records = $("st-records");
+  records.innerHTML = "";
+  const recordRows = [
+    ["guess-flag", "🏳️ Adivina la bandera"],
+    ["guess-country", "🌍 Adivina el país"],
+    ["time-attack", "⏱️ Contrarreloj"],
+    ["world", "🏆 Desafío mundial"]
+  ];
+  Object.keys(CONTINENT_STYLE).forEach(function (c) {
+    recordRows.push(["continents:" + c, "🗺️ Continentes · " + c]);
+  });
+  recordRows.forEach(function (r) {
+    const row = el("div", "row");
+    row.appendChild(el("span", "", r[1]));
+    const value = progress.records[r[0]];
+    row.appendChild(el("strong", value ? "" : "muted", value ? String(value) : "—"));
+    records.appendChild(row);
+  });
+
+  // Banderas que más fallas
+  const hard = $("st-hard");
+  hard.innerHTML = "";
+  const worst = COUNTRIES.filter(function (c) {
+    const s = progress.countries[c.code];
+    return s && s.w > 0;
+  }).sort(function (a, b) {
+    return progress.countries[b.code].w - progress.countries[a.code].w;
+  }).slice(0, 5);
+  if (worst.length === 0) {
+    hard.appendChild(el("p", "help", "Todavía no has fallado ninguna bandera. ¡Juega una partida!"));
+  }
+  worst.forEach(function (c) {
+    const s = progress.countries[c.code];
+    const row = el("div", "row");
+    row.appendChild(flagImage(c));
+    row.appendChild(el("span", "", c.name));
+    row.appendChild(el("span", "muted", s.w + (s.w === 1 ? " fallo" : " fallos")));
+    hard.appendChild(row);
+  });
+
+  $("backup-msg").textContent = "";
+  resetConfirm();
+  showScreen("screen-stats");
+}
+
+// ---------- Copia de seguridad ----------
+
+function exportCode() {
+  const json = JSON.stringify(progress);
+  return "FM1:" + btoa(unescape(encodeURIComponent(json)));
+}
+
+$("btn-export").addEventListener("click", function () {
+  const code = exportCode();
+  const box = $("backup-text");
+  box.value = code;
+  const done = function () {
+    $("backup-msg").textContent = "✅ Copiado. Pégalo en una nota de tu iPhone para guardarlo.";
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(done, function () {
+      box.select();
+      $("backup-msg").textContent = "Mantén pulsado el código de arriba y elige Copiar.";
+    });
+  } else {
+    box.select();
+    $("backup-msg").textContent = "Mantén pulsado el código de arriba y elige Copiar.";
+  }
+});
+
+$("btn-import").addEventListener("click", function () {
+  const text = $("backup-text").value.trim();
+  try {
+    if (text.indexOf("FM1:") !== 0) throw new Error("formato");
+    const json = decodeURIComponent(escape(atob(text.slice(4))));
+    progress = cleanProgress(JSON.parse(json));
+    saveProgress();
+    learnReady = false;
+    $("learn-grid").innerHTML = "";
+    $("learn-chips").innerHTML = "";
+    openStats();
+    $("backup-msg").textContent = "✅ Progreso restaurado.";
+  } catch (e) {
+    $("backup-msg").textContent = "❌ El código no es válido. Comprueba que lo has pegado entero.";
+  }
+});
+
+// Borrar todo: hay que pulsar dos veces para evitar sustos
+let resetArmed = false;
+let resetTimer = null;
+
+function resetConfirm() {
+  resetArmed = false;
+  clearTimeout(resetTimer);
+  $("btn-reset").classList.remove("confirm");
+  $("btn-reset").textContent = "Borrar todo el progreso";
+}
+
+$("btn-reset").addEventListener("click", function () {
+  if (!resetArmed) {
+    resetArmed = true;
+    this.classList.add("confirm");
+    this.textContent = "¿Seguro? Pulsa otra vez para borrarlo todo";
+    resetTimer = setTimeout(resetConfirm, 4000);
+    return;
+  }
+  progress = defaultProgress();
+  saveProgress();
+  learnReady = false;
+  $("learn-grid").innerHTML = "";
+  $("learn-chips").innerHTML = "";
+  toast("Progreso borrado");
+  go("home");
+});
 
 // ---------- Elegir continente ----------
 
@@ -358,29 +679,18 @@ function openContinents() {
     Object.keys(CONTINENT_STYLE).forEach(function (name, i) {
       const style = CONTINENT_STYLE[name];
       const count = COUNTRIES.filter(function (c) { return c.continent === name; }).length;
-      const btn = document.createElement("button");
-      btn.className = "continent";
+      const btn = el("button", "continent");
       btn.style.setProperty("--c1", style.c1);
       btn.style.setProperty("--c2", style.c2);
       btn.style.animationDelay = (i * 0.05) + "s";
 
-      const icon = document.createElement("span");
-      icon.className = "continent-icon";
-      icon.textContent = style.icon;
-      const text = document.createElement("span");
-      text.className = "continent-text";
-      const title = document.createElement("strong");
-      title.textContent = name;
-      const small = document.createElement("small");
-      small.textContent = count + " países";
-      text.appendChild(title);
-      text.appendChild(small);
-      const chev = document.createElement("span");
-      chev.className = "chev";
+      const text = el("span", "continent-text");
+      text.appendChild(el("strong", "", name));
+      text.appendChild(el("small", "", count + " países"));
+      const chev = el("span", "chev", "›");
       chev.style.color = "#fff";
-      chev.textContent = "›";
 
-      btn.appendChild(icon);
+      btn.appendChild(el("span", "continent-icon", style.icon));
       btn.appendChild(text);
       btn.appendChild(chev);
       btn.addEventListener("click", function () {
@@ -401,16 +711,14 @@ let learnContinent = "Todos";
 
 // Quita tildes y mayúsculas para que la búsqueda sea más fácil
 function normalize(text) {
-  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-// Crea las tarjetas de todos los países (solo la primera vez)
+// Crea las tarjetas de todos los países
 function buildLearn() {
   const chips = $("learn-chips");
   CONTINENTS.forEach(function (name) {
-    const chip = document.createElement("button");
-    chip.className = "chip" + (name === learnContinent ? " active" : "");
-    chip.textContent = name;
+    const chip = el("button", "chip" + (name === learnContinent ? " active" : ""), name);
     chip.addEventListener("click", function () {
       learnContinent = name;
       chips.querySelectorAll(".chip").forEach(function (c) {
@@ -426,26 +734,22 @@ function buildLearn() {
     return a.name.localeCompare(b.name, "es");
   });
   sorted.forEach(function (country) {
-    const card = document.createElement("button");
-    card.className = "country-card";
+    const card = el("button", "country-card");
     card.dataset.continent = country.continent;
     card.dataset.search = normalize(country.name);
     const img = flagImage(country);
     img.loading = "lazy";
-    const name = document.createElement("strong");
-    name.textContent = country.name;
-    const continent = document.createElement("small");
-    continent.textContent = country.continent;
     card.appendChild(img);
-    card.appendChild(name);
-    card.appendChild(continent);
+    card.appendChild(el("strong", "", country.name));
+    card.appendChild(el("small", "", country.continent));
+    const s = progress.countries[country.code];
+    if (s && s.k) card.appendChild(el("span", "known-mark", "✓"));
     card.addEventListener("click", function () {
       openSheet(country);
     });
     grid.appendChild(card);
   });
 
-  $("learn-search").addEventListener("input", filterLearn);
   learnReady = true;
 }
 
@@ -464,7 +768,10 @@ function filterLearn() {
 }
 
 function openLearn() {
-  if (!learnReady) buildLearn();
+  // Se vuelve a crear para que las marcas ✓ estén al día
+  $("learn-grid").innerHTML = "";
+  $("learn-chips").innerHTML = "";
+  buildLearn();
   showScreen("screen-learn");
   filterLearn();
 }
@@ -475,7 +782,10 @@ function openSheet(country) {
   box.innerHTML = "";
   box.appendChild(flagImage(country));
   $("sheet-name").textContent = country.name;
-  $("sheet-continent").textContent = country.continent;
+  const s = progress.countries[country.code];
+  let detail = country.continent;
+  if (s) detail += " · " + s.c + (s.c === 1 ? " acierto" : " aciertos") + ", " + s.w + (s.w === 1 ? " fallo" : " fallos");
+  $("sheet-continent").textContent = detail;
   $("flag-sheet").hidden = false;
 }
 
@@ -484,6 +794,8 @@ function closeSheet() {
 }
 
 // ---------- Botones ----------
+
+$("learn-search").addEventListener("input", filterLearn);
 
 document.addEventListener("click", function (event) {
   const button = event.target.closest("[data-go]");

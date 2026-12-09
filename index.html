@@ -71,17 +71,17 @@
         <span class="mode-name">Adivina el país</span>
         <span class="mode-desc">Lee el país y elige su bandera</span>
       </button>
-      <button class="mode" data-go="time-attack" style="--c1:#ff8a3d;--c2:#f0661a">
+      <button class="mode" data-go="time-attack" data-mode="time-attack" style="--c1:#ff8a3d;--c2:#f0661a">
         <span class="mode-icon">⏱️</span>
         <span class="mode-name">Contrarreloj</span>
         <span class="mode-desc">Acierta todo lo que puedas</span>
       </button>
-      <button class="mode" data-go="continents" style="--c1:#a46bff;--c2:#7c4dff">
+      <button class="mode" data-go="continents" data-mode="continents" style="--c1:#a46bff;--c2:#7c4dff">
         <span class="mode-icon">🗺️</span>
         <span class="mode-name">Continentes</span>
         <span class="mode-desc">Juega por regiones</span>
       </button>
-      <button class="mode wide" data-go="world" style="--c1:#ff5d7a;--c2:#e83e5c">
+      <button class="mode wide" data-go="world" data-mode="world" style="--c1:#ff5d7a;--c2:#e83e5c">
         <span class="mode-icon">🏆</span>
         <span class="mode-name">Desafío mundial</span>
         <span class="mode-desc">Países de todo el mundo al azar</span>
@@ -96,6 +96,7 @@
       <div class="stat"><span class="stat-num" id="stat-streak">0</span><span class="stat-label">Mejor racha</span></div>
       <div class="stat"><span class="stat-num" id="stat-best">0</span><span class="stat-label">Récord</span></div>
     </section>
+    <button class="link-btn" data-go="stats">Ver todas las estadísticas ›</button>
 
     <!-- Aprendizaje -->
     <button class="learn" data-go="learn">
@@ -107,7 +108,7 @@
       <span class="chev">›</span>
     </button>
 
-    <p class="footer">FlagMaster · versión 0.6 (Fase 3 completa)</p>
+    <p class="footer">FlagMaster · versión 0.7 (Fase 5)</p>
   </main>
 
   <!-- ========== PANTALLA DE PARTIDA ========== -->
@@ -142,14 +143,48 @@
         <div class="stat"><span class="stat-num" id="result-wrong">0</span><span class="stat-label">Errores</span></div>
         <div class="stat"><span class="stat-num" id="result-streak">0</span><span class="stat-label">Mejor racha</span></div>
       </section>
+      <div class="result-extra" id="result-extra"></div>
       <button class="btn-play" id="btn-again">
         <span class="btn-play-icon">↻</span>
         <span>Jugar otra vez</span>
       </button>
       <button class="btn-secondary full" data-go="home">Volver al inicio</button>
-      <p class="note">Tus récords y estadísticas empezarán a guardarse en la Fase 5.</p>
     </div>
   </section>
+
+  <!-- ========== ESTADÍSTICAS ========== -->
+  <section id="screen-stats" class="screen">
+    <div class="topbar">
+      <button class="back" data-go="home">‹ Inicio</button>
+    </div>
+    <h2 class="page-title">📊 Estadísticas</h2>
+    <p class="page-sub">Todo se guarda solo en este iPhone</p>
+
+    <section class="stats stats-6" id="st-summary"></section>
+
+    <h3 class="block-title">Países que conoces</h3>
+    <section class="card" id="st-known"></section>
+
+    <h3 class="block-title">Récords</h3>
+    <section class="card list" id="st-records"></section>
+
+    <h3 class="block-title">Banderas que más te cuestan</h3>
+    <section class="card list" id="st-hard"></section>
+
+    <h3 class="block-title">Copia de seguridad</h3>
+    <section class="card">
+      <p class="help">Safari podría borrar tus datos si no usas el juego durante un tiempo o si borras el historial. Guarda de vez en cuando una copia: pulsa el botón, y pega el código en una nota de tu iPhone.</p>
+      <button class="btn-secondary full" id="btn-export">📋 Copiar mi progreso</button>
+      <textarea class="backup" id="backup-text" rows="4" placeholder="Pega aquí tu código de copia para restaurarlo" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+      <button class="btn-secondary full" id="btn-import">♻️ Restaurar desde el código</button>
+      <p class="help" id="backup-msg"></p>
+    </section>
+
+    <button class="btn-danger" id="btn-reset">Borrar todo el progreso</button>
+  </section>
+
+  <!-- Aviso breve -->
+  <div class="toast" id="toast" hidden></div>
 
   <!-- ========== ELEGIR CONTINENTE ========== -->
   <section id="screen-continents" class="screen">
