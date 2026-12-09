@@ -107,7 +107,7 @@
       <span class="chev">›</span>
     </button>
 
-    <p class="footer">FlagMaster · versión 0.4 (Fase 3)</p>
+    <p class="footer">FlagMaster · versión 0.5 (Fase 4)</p>
   </main>
 
   <!-- ========== PANTALLA DE PARTIDA ========== -->
@@ -150,6 +150,29 @@
       <p class="note">Tus récords y estadísticas empezarán a guardarse en la Fase 5.</p>
     </div>
   </section>
+
+  <!-- ========== MODO APRENDIZAJE ========== -->
+  <section id="screen-learn" class="screen">
+    <div class="topbar">
+      <button class="back" data-go="home">‹ Inicio</button>
+    </div>
+    <h2 class="page-title">📚 Aprendizaje</h2>
+    <p class="page-sub"><span id="learn-count">0 países</span> · toca una bandera para verla en grande</p>
+    <input class="search" id="learn-search" type="search" placeholder="Buscar país…" autocomplete="off" autocorrect="off" spellcheck="false">
+    <div class="chips" id="learn-chips"></div>
+    <div class="learn-grid" id="learn-grid"></div>
+    <p class="empty" id="learn-empty" hidden>No hay ningún país con ese nombre.</p>
+  </section>
+
+  <!-- Ficha de una bandera en grande -->
+  <div class="sheet" id="flag-sheet" hidden>
+    <div class="sheet-card">
+      <div class="flag-box" id="sheet-flag"></div>
+      <h3 id="sheet-name"></h3>
+      <p id="sheet-continent"></p>
+      <button class="btn-secondary full" id="sheet-close">Cerrar</button>
+    </div>
+  </div>
 
   <!-- ========== PANTALLA PROVISIONAL ========== -->
   <section id="screen-soon" class="screen">

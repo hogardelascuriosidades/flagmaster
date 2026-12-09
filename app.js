@@ -1,5 +1,6 @@
-// ===== FlagMaster · lógica del juego (Fase 3, parte 2) =====
+// ===== FlagMaster · lógica del juego (Fase 4) =====
 // Modos jugables: Adivina la bandera, Adivina el país y Contrarreloj.
+// Modo aprendizaje con los 195 países.
 // Continentes y Desafío mundial se programarán en la siguiente parte.
 // Los récords y estadísticas se guardarán a partir de la Fase 5.
 
@@ -29,7 +30,7 @@ const DEFAULT_PROGRESS = {
   knownCountries: []
 };
 
-const TOTAL_COUNTRIES = 195; // Se ajustará en la Fase 4 con la lista real
+const TOTAL_COUNTRIES = COUNTRIES.length; // 195 países
 
 // ---------- Utilidades ----------
 
@@ -97,8 +98,7 @@ function renderHome() {
 // Pantallas que todavía no están programadas
 const SOON = {
   "continents": { icon: "🗺️", title: "Continentes",      phase: "Fase 3" },
-  "world":      { icon: "🏆", title: "Desafío mundial",  phase: "Fase 3" },
-  "learn":      { icon: "📚", title: "Modo aprendizaje", phase: "Fase 4" }
+  "world":      { icon: "🏆", title: "Desafío mundial",  phase: "Fase 3" }
 };
 
 function showScreen(id) {
@@ -115,6 +115,8 @@ function go(target) {
   if (target === "home") {
     showScreen("screen-home");
     renderHome();
+  } else if (target === "learn") {
+    openLearn();
   } else if (target === "play") {
     startGame("guess-flag");
   } else if (MODE_NAMES[target]) {
@@ -322,11 +324,106 @@ function showResult() {
   showScreen("screen-result");
 }
 
+// ---------- Modo aprendizaje ----------
+
+const CONTINENTS = ["Todos", "Europa", "Asia", "África", "América", "Oceanía"];
+let learnReady = false;
+let learnContinent = "Todos";
+
+// Quita tildes y mayúsculas para que la búsqueda sea más fácil
+function normalize(text) {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+// Crea las tarjetas de todos los países (solo la primera vez)
+function buildLearn() {
+  const chips = $("learn-chips");
+  CONTINENTS.forEach(function (name) {
+    const chip = document.createElement("button");
+    chip.className = "chip" + (name === learnContinent ? " active" : "");
+    chip.textContent = name;
+    chip.addEventListener("click", function () {
+      learnContinent = name;
+      chips.querySelectorAll(".chip").forEach(function (c) {
+        c.classList.toggle("active", c === chip);
+      });
+      filterLearn();
+    });
+    chips.appendChild(chip);
+  });
+
+  const grid = $("learn-grid");
+  const sorted = COUNTRIES.slice().sort(function (a, b) {
+    return a.name.localeCompare(b.name, "es");
+  });
+  sorted.forEach(function (country) {
+    const card = document.createElement("button");
+    card.className = "country-card";
+    card.dataset.continent = country.continent;
+    card.dataset.search = normalize(country.name);
+    const img = flagImage(country);
+    img.loading = "lazy";
+    const name = document.createElement("strong");
+    name.textContent = country.name;
+    const continent = document.createElement("small");
+    continent.textContent = country.continent;
+    card.appendChild(img);
+    card.appendChild(name);
+    card.appendChild(continent);
+    card.addEventListener("click", function () {
+      openSheet(country);
+    });
+    grid.appendChild(card);
+  });
+
+  $("learn-search").addEventListener("input", filterLearn);
+  learnReady = true;
+}
+
+// Muestra solo los países que coinciden con la búsqueda y el continente
+function filterLearn() {
+  const text = normalize($("learn-search").value.trim());
+  let visible = 0;
+  $("learn-grid").querySelectorAll(".country-card").forEach(function (card) {
+    const show = (learnContinent === "Todos" || card.dataset.continent === learnContinent) &&
+                 card.dataset.search.indexOf(text) !== -1;
+    card.hidden = !show;
+    if (show) visible++;
+  });
+  $("learn-count").textContent = visible + (visible === 1 ? " país" : " países");
+  $("learn-empty").hidden = visible > 0;
+}
+
+function openLearn() {
+  if (!learnReady) buildLearn();
+  showScreen("screen-learn");
+  filterLearn();
+}
+
+// Ficha con la bandera en grande
+function openSheet(country) {
+  const box = $("sheet-flag");
+  box.innerHTML = "";
+  box.appendChild(flagImage(country));
+  $("sheet-name").textContent = country.name;
+  $("sheet-continent").textContent = country.continent;
+  $("flag-sheet").hidden = false;
+}
+
+function closeSheet() {
+  $("flag-sheet").hidden = true;
+}
+
 // ---------- Botones ----------
 
 document.addEventListener("click", function (event) {
   const button = event.target.closest("[data-go]");
   if (button) go(button.dataset.go);
+});
+
+$("sheet-close").addEventListener("click", closeSheet);
+$("flag-sheet").addEventListener("click", function (event) {
+  if (event.target.id === "flag-sheet") closeSheet(); // tocar fuera de la ficha la cierra
 });
 
 $("btn-quit").addEventListener("click", function () {

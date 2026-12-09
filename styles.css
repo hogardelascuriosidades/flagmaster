@@ -1,4 +1,4 @@
-/* ===== FlagMaster · estilos (Fase 3, parte 2) ===== */
+/* ===== FlagMaster · estilos (Fase 4) ===== */
 
 :root {
   --bg: #f4f6fb;
@@ -314,6 +314,86 @@ button {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.15); }
 }
+
+
+/* ----- Modo aprendizaje ----- */
+.page-title { font-size: 28px; }
+.page-sub { color: var(--muted); font-size: 14px; margin: 4px 0 16px; }
+.search {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 17px; /* 16px o más evita que el iPhone haga zoom */
+  padding: 0 16px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search:focus { border-color: var(--accent); }
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 14px 2px 16px;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 99px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  font-size: 15px;
+  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.chip.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+
+.learn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.country-card {
+  background: var(--card);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  text-align: left;
+  transition: transform 0.15s ease;
+}
+.country-card:active { transform: scale(0.96); }
+.country-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; border-bottom: 1px solid var(--line); }
+.country-card strong { display: block; font-size: 15px; padding: 10px 12px 0; line-height: 1.25; }
+.country-card small { display: block; font-size: 12px; color: var(--muted); padding: 2px 12px 12px; }
+.empty { text-align: center; color: var(--muted); margin-top: 30px; }
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 10;
+  animation: fade 0.2s ease both;
+}
+.sheet[hidden] { display: none; }
+.sheet-card {
+  width: 100%;
+  max-width: 560px;
+  background: var(--bg);
+  border-radius: 26px 26px 0 0;
+  padding: 24px 20px calc(env(safe-area-inset-bottom) + 24px);
+  text-align: center;
+  animation: slide-up 0.3s ease both;
+}
+.sheet-card h3 { font-size: 26px; }
+.sheet-card p { color: var(--muted); margin: 4px 0 20px; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-up { from { transform: translateY(100%); } to { transform: none; } }
 
 /* ----- Resultados ----- */
 .result { text-align: center; padding-top: 6vh; }
