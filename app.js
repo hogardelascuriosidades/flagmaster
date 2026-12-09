@@ -1,13 +1,22 @@
-// ===== FlagMaster · lógica del juego (Fase 3) =====
-// Fase 3 (parte 1): modo "Adivina la bandera" jugable.
-// Los demás modos se programarán en las siguientes partes de la Fase 3.
+// ===== FlagMaster · lógica del juego (Fase 3, parte 2) =====
+// Modos jugables: Adivina la bandera, Adivina el país y Contrarreloj.
+// Continentes y Desafío mundial se programarán en la siguiente parte.
 // Los récords y estadísticas se guardarán a partir de la Fase 5.
 
 const STORAGE_KEY = "flagmaster-progress";
 const QUESTIONS_PER_GAME = 10;
-const POINTS_CORRECT = 10;   // puntos por acierto
-const POINTS_STREAK = 5;     // bonus por acierto a partir de 3 seguidos
-const NEXT_DELAY = 1200;     // milisegundos antes de pasar a la siguiente pregunta
+const POINTS_CORRECT = 10;      // puntos por acierto
+const POINTS_STREAK = 5;        // bonus por acierto a partir de 3 seguidos
+const NEXT_DELAY = 1200;        // espera antes de la siguiente pregunta (milisegundos)
+const TIME_ATTACK_SECONDS = 60; // duración del contrarreloj
+const TIME_ATTACK_DELAY = 600;  // en contrarreloj se pasa de pregunta más rápido
+
+// Nombre de cada modo de juego
+const MODE_NAMES = {
+  "guess-flag": "Adivina la bandera",
+  "guess-country": "Adivina el país",
+  "time-attack": "Contrarreloj"
+};
 
 // Progreso inicial de un jugador nuevo
 const DEFAULT_PROGRESS = {
@@ -87,11 +96,9 @@ function renderHome() {
 
 // Pantallas que todavía no están programadas
 const SOON = {
-  "guess-country": { icon: "🌍", title: "Adivina el país",  phase: "Fase 3" },
-  "time-attack":   { icon: "⏱️", title: "Contrarreloj",     phase: "Fase 3" },
-  "continents":    { icon: "🗺️", title: "Continentes",      phase: "Fase 3" },
-  "world":         { icon: "🏆", title: "Desafío mundial",  phase: "Fase 3" },
-  "learn":         { icon: "📚", title: "Modo aprendizaje", phase: "Fase 4" }
+  "continents": { icon: "🗺️", title: "Continentes",      phase: "Fase 3" },
+  "world":      { icon: "🏆", title: "Desafío mundial",  phase: "Fase 3" },
+  "learn":      { icon: "📚", title: "Modo aprendizaje", phase: "Fase 4" }
 };
 
 function showScreen(id) {
@@ -108,8 +115,10 @@ function go(target) {
   if (target === "home") {
     showScreen("screen-home");
     renderHome();
-  } else if (target === "play" || target === "guess-flag") {
+  } else if (target === "play") {
     startGame("guess-flag");
+  } else if (MODE_NAMES[target]) {
+    startGame(target);
   } else {
     const info = SOON[target];
     $("soon-icon").textContent = info.icon;
@@ -124,27 +133,52 @@ function go(target) {
 let game = null;
 let lastMode = "guess-flag";
 let nextTimer = null;
+let clockTimer = null;
 
 function startGame(mode) {
-  const count = Math.min(QUESTIONS_PER_GAME, COUNTRIES.length);
+  const timed = mode === "time-attack";
   lastMode = mode;
   game = {
     mode: mode,
-    questions: shuffle(COUNTRIES).slice(0, count),
+    timed: timed,
+    // En contrarreloj se usan todos los países; en los demás, 10 preguntas
+    questions: timed ? shuffle(COUNTRIES) : shuffle(COUNTRIES).slice(0, Math.min(QUESTIONS_PER_GAME, COUNTRIES.length)),
     index: 0,
     score: 0,
     correct: 0,
     wrong: 0,
     streak: 0,
-    bestStreak: 0
+    bestStreak: 0,
+    endTime: timed ? Date.now() + TIME_ATTACK_SECONDS * 1000 : 0
   };
+  $("game-count").classList.remove("danger");
   showScreen("screen-game");
   showQuestion();
+  if (timed) {
+    updateClock();
+    clockTimer = setInterval(updateClock, 200);
+  }
 }
 
 function stopGame() {
   clearTimeout(nextTimer);
+  clearInterval(clockTimer);
   game = null;
+}
+
+// Reloj del contrarreloj
+function updateClock() {
+  if (!game) return;
+  const left = Math.max(0, game.endTime - Date.now());
+  const seconds = Math.ceil(left / 1000);
+  $("game-count").textContent = "⏱ " + seconds + " s";
+  $("game-count").classList.toggle("danger", seconds <= 10);
+  $("game-bar").style.width = (left / (TIME_ATTACK_SECONDS * 1000)) * 100 + "%";
+  if (left <= 0) {
+    clearTimeout(nextTimer);
+    clearInterval(clockTimer);
+    showResult();
+  }
 }
 
 // Elige 3 respuestas incorrectas, mejor del mismo continente para que sea más difícil
@@ -156,31 +190,62 @@ function pickWrongAnswers(answer) {
 }
 
 function showQuestion() {
+  // En contrarreloj, cuando se acaban los países se vuelven a barajar
+  if (game.timed && game.index >= game.questions.length) {
+    const last = game.questions[game.questions.length - 1];
+    let again = shuffle(COUNTRIES);
+    if (again[0].code === last.code) again.push(again.shift());
+    game.questions = again;
+    game.index = 0;
+  }
+
   const answer = game.questions[game.index];
   const options = shuffle([answer].concat(pickWrongAnswers(answer)));
-  const total = game.questions.length;
+  const byFlag = game.mode === "guess-country"; // las respuestas son banderas
 
-  // Barra y contador
-  $("game-count").textContent = (game.index + 1) + "/" + total;
-  $("game-bar").style.width = (game.index / total) * 100 + "%";
+  // Barra y contador (en contrarreloj los controla el reloj)
+  if (!game.timed) {
+    const total = game.questions.length;
+    $("game-count").textContent = (game.index + 1) + "/" + total;
+    $("game-bar").style.width = (game.index / total) * 100 + "%";
+  }
   $("game-score").textContent = game.score;
   updateStreak();
 
-  // Bandera (se vuelve a crear para repetir la animación)
+  // Pregunta
+  const question = $("game-question");
+  if (byFlag) {
+    question.textContent = "¿Cuál es la bandera de…";
+    const name = document.createElement("strong");
+    name.textContent = answer.name + "?";
+    question.appendChild(name);
+  } else {
+    question.textContent = "¿De qué país es esta bandera?";
+  }
+
+  // Bandera grande (se vuelve a crear para repetir la animación)
   const oldBox = $("game-flag");
   const box = oldBox.cloneNode(false);
-  box.appendChild(flagImage(answer));
+  box.classList.toggle("hidden", byFlag);
+  if (!byFlag) box.appendChild(flagImage(answer));
   oldBox.replaceWith(box);
 
   // Respuestas
   const list = $("game-options");
   list.innerHTML = "";
   list.classList.remove("locked");
+  list.classList.toggle("flags", byFlag);
   options.forEach(function (country) {
     const btn = document.createElement("button");
-    btn.className = "option";
-    btn.textContent = country.name;
     btn.dataset.code = country.code;
+    if (byFlag) {
+      btn.className = "option flag-option";
+      btn.setAttribute("aria-label", "Bandera");
+      btn.appendChild(flagImage(country));
+    } else {
+      btn.className = "option";
+      btn.textContent = country.name;
+    }
     btn.addEventListener("click", function () {
       answerQuestion(btn, country.code === answer.code, answer.code);
     });
@@ -215,10 +280,11 @@ function answerQuestion(button, isCorrect, correctCode) {
   updateStreak();
 
   nextTimer = setTimeout(function () {
+    if (!game) return;
     game.index++;
-    if (game.index < game.questions.length) showQuestion();
+    if (game.timed || game.index < game.questions.length) showQuestion();
     else showResult();
-  }, NEXT_DELAY);
+  }, game.timed ? TIME_ATTACK_DELAY : NEXT_DELAY);
 }
 
 function updateStreak() {
@@ -228,17 +294,26 @@ function updateStreak() {
 }
 
 function showResult() {
-  const total = game.questions.length;
-  const ratio = game.correct / total;
+  let emoji = "💪", title = "¡Sigue practicando!", sub;
 
-  let emoji = "💪", title = "¡Sigue practicando!";
-  if (ratio === 1) { emoji = "🏆"; title = "¡Perfecto!"; }
-  else if (ratio >= 0.7) { emoji = "🎉"; title = "¡Muy bien!"; }
-  else if (ratio >= 0.4) { emoji = "👍"; title = "¡Buen trabajo!"; }
+  if (game.timed) {
+    // En contrarreloj se valora cuántas aciertas en 60 segundos
+    sub = "Contrarreloj · " + game.correct + " aciertos en " + TIME_ATTACK_SECONDS + " s";
+    if (game.correct >= 20) { emoji = "🏆"; title = "¡Increíble!"; }
+    else if (game.correct >= 12) { emoji = "🎉"; title = "¡Muy bien!"; }
+    else if (game.correct >= 6) { emoji = "👍"; title = "¡Buen trabajo!"; }
+  } else {
+    const total = game.questions.length;
+    const ratio = game.correct / total;
+    sub = MODE_NAMES[game.mode] + " · " + game.correct + " de " + total;
+    if (ratio === 1) { emoji = "🏆"; title = "¡Perfecto!"; }
+    else if (ratio >= 0.7) { emoji = "🎉"; title = "¡Muy bien!"; }
+    else if (ratio >= 0.4) { emoji = "👍"; title = "¡Buen trabajo!"; }
+  }
 
   $("result-emoji").textContent = emoji;
   $("result-title").textContent = title;
-  $("result-sub").textContent = "Adivina la bandera · " + game.correct + " de " + total;
+  $("result-sub").textContent = sub;
   $("result-score").textContent = game.score;
   $("result-correct").textContent = game.correct;
   $("result-wrong").textContent = game.wrong;
